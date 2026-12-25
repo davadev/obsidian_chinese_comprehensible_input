@@ -23,3 +23,18 @@ if (!Object.getOwnPropertyDescriptor(globalThis, "activeWindow")) {
     },
   });
 }
+/** Obsidian gives every DOM node `doc` (its document) and `win` (that document's window); happy-dom does not. */
+if (typeof Node !== "undefined" && !Object.getOwnPropertyDescriptor(Node.prototype, "doc")) {
+  Object.defineProperty(Node.prototype, "doc", {
+    configurable: true,
+    get(this: Node) {
+      return this.ownerDocument ?? (this as unknown as Document);
+    },
+  });
+  Object.defineProperty(Node.prototype, "win", {
+    configurable: true,
+    get(this: Node) {
+      return (this.ownerDocument ?? (this as unknown as Document)).defaultView;
+    },
+  });
+}

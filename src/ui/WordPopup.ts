@@ -13,7 +13,8 @@ export class WordPopup {
    *  matches the characters on the page, and so `refresh()` does not have
    *  to read it back out of the DOM. */
   private surface = "";
-  private outsideHandler: ((e: MouseEvent) => void) | null = null;
+  /** The click listener that closes the popup, and the document it listens on (the anchor's). */
+  private outside: { doc: Document; handler: (e: MouseEvent) => void } | null = null;
   /** Sentence the clicked word was found in. Populated by the
    *  wordInteractionPlugin so the AI "Enhance" action has context to
    *  tune the rewritten dictionary entry. Empty when the click didn't
@@ -24,7 +25,9 @@ export class WordPopup {
 
   open(surface: string, anchor: HTMLElement, _ev: Event, sentence?: string): void {
     this.close();
-    (activeDocument.activeElement as HTMLElement | null)?.blur?.();
+    // The anchor's own document: Obsidian 1.16 can show views in a document of their own, and pop-outs have theirs.
+    const doc = anchor.doc;
+    (doc.activeElement as HTMLElement | null)?.blur?.();
     this.sentence = (sentence ?? "").trim();
     this.surface = surface;
     const rec = this.plugin.vocab.ensure(surface);
@@ -40,24 +43,28 @@ export class WordPopup {
     if (Platform.isMobile) el.classList.add("cci-bottom-sheet");
 
     this.renderInto(el, rec);
-    activeDocument.body.appendChild(el);
+    doc.body.appendChild(el);
     this.position(el, anchor);
     this.el = el;
 
-    this.outsideHandler = (e: MouseEvent) => {
-      if (!this.el) return;
-      if (e.composedPath().includes(this.el)) return;
-      this.close();
+    const outside = {
+      doc,
+      handler: (e: MouseEvent) => {
+        if (!this.el) return;
+        if (e.composedPath().includes(this.el)) return;
+        this.close();
+      },
     };
+    this.outside = outside;
     window.setTimeout(() => {
-      if (this.outsideHandler) activeDocument.addEventListener("click", this.outsideHandler);
+      if (this.outside === outside) doc.addEventListener("click", outside.handler);
     }, 0);
   }
 
   close(): void {
-    if (this.outsideHandler) {
-      activeDocument.removeEventListener("click", this.outsideHandler);
-      this.outsideHandler = null;
+    if (this.outside) {
+      this.outside.doc.removeEventListener("click", this.outside.handler);
+      this.outside = null;
     }
     if (this.el && this.el.parentElement) {
       this.el.parentElement.removeChild(this.el);
@@ -68,8 +75,9 @@ export class WordPopup {
   private position(el: HTMLElement, anchor: HTMLElement): void {
     if (el.classList.contains("cci-bottom-sheet")) return;
     const r = anchor.getBoundingClientRect();
-    const top = Math.min(window.innerHeight - el.offsetHeight - 12, r.bottom + 6);
-    const left = Math.max(8, Math.min(window.innerWidth - el.offsetWidth - 8, r.left));
+    const win = anchor.win;
+    const top = Math.min(win.innerHeight - el.offsetHeight - 12, r.bottom + 6);
+    const left = Math.max(8, Math.min(win.innerWidth - el.offsetWidth - 8, r.left));
     el.style.top = `${top}px`;
     el.style.left = `${left}px`;
   }

@@ -72,6 +72,7 @@ function makePlugin(over: Partial<CciSettings> = {}) {
     app: { vault: { adapter }, setting: undefined },
     hasUserTouchedSettings: vi.fn(async () => true),
     saveSettingsSilently: vi.fn(async () => {}),
+    applyColors: vi.fn(),
     refreshChineseViews: vi.fn(),
     refreshStatsViews: vi.fn(),
   };

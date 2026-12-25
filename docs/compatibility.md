@@ -130,6 +130,29 @@ tap, and on mobile the Edit mode routes there deliberately.
 
 ---
 
+## Obsidian 1.16 on phones
+
+Obsidian 1.16 for phones (December 2026) has a *Native interface* setting,
+on by default on iOS and recent Android. Since 0.9.7 the plugin is ready
+for it:
+
+- **Commands on the bars.** You can put any command on the phone's bottom
+  bar or the editor toolbar, where only its icon shows. Every command has
+  its own icon; *Open current note in Chinese learning view* uses 中.
+- **Notices.** The two notices that ask something (switch to traditional
+  characters, re-index the vault) use Obsidian's own notice buttons on a
+  phone, so Obsidian draws them above the note. On older versions and on a
+  desktop they look as before.
+- **Windows of their own.** The native interface can show the settings in
+  a document of their own. Custom colors are put on the documents that
+  show notes (the main one and every pop-out window), not on whichever is
+  active, and the word card opens in the document of the word you tapped.
+
+These follow Obsidian's changelog and API notes; the plugin has not yet
+been tried on a phone with *Native interface* both on and off. If
+something looks wrong there, please open an issue and say which setting
+you use.
+
 ## Known limitations
 
 - **Third-party Markdown post-processors don't run in the Chinese view**

@@ -50,6 +50,12 @@ export interface Leaf {
   setViewState?: ReturnType<typeof vi.fn>;
 }
 
+/** The document the workspace lives in: the test's DOM when there is one, else a body that records its style. */
+export function workspaceDoc(): Document {
+  if (typeof document !== "undefined" && document.body) return document;
+  return { body: { style: { setProperty: vi.fn(), removeProperty: vi.fn() } }, win: { getComputedStyle: () => ({ getPropertyValue: () => "" }) } } as any;
+}
+
 /** A workspace that hands out the given leaves per view type. */
 export function workspace(byType: Record<string, Leaf[]> = {}, over: Record<string, unknown> = {}) {
   return {
@@ -61,6 +67,8 @@ export function workspace(byType: Record<string, Leaf[]> = {}, over: Record<stri
     openLinkText: vi.fn(async () => {}),
     onLayoutReady: vi.fn((cb: () => void) => cb()),
     on: vi.fn(() => ({})),
+    /** The workspace's own document: the custom colors go on its body. */
+    containerEl: { doc: workspaceDoc() },
     ...over,
   };
 }

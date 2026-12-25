@@ -246,6 +246,22 @@ describe("where it goes, and when it closes", () => {
     expect(el()).toBeNull();
   });
 
+  it("opens in the document of the word it was opened from, and listens there (Obsidian 1.16 can show a view in a document of its own)", () => {
+    vi.useFakeTimers();
+    const { popup, anchor } = make();
+    const other = document.implementation.createHTMLDocument("other");
+    other.body.appendChild(other.adoptNode(anchor));
+    Object.defineProperty(other, "defaultView", { value: window }); // a real document has a window; a test-made one does not
+    const mainAdd = vi.spyOn(document, "addEventListener");
+    popup.open("学习", anchor, new Event("click"));
+    vi.runOnlyPendingTimers();
+    expect(other.querySelector(".cci-popup")).not.toBeNull();
+    expect(document.querySelector(".cci-popup")).toBeNull();
+    expect(mainAdd.mock.calls.filter((c) => c[0] === "click")).toHaveLength(0);
+    other.dispatchEvent(new Event("click"));
+    expect(other.querySelector(".cci-popup")).toBeNull();
+  });
+
   it("closing before the opening timer fires arms nothing; closing twice is harmless", () => {
     vi.useFakeTimers();
     const { popup, anchor } = make();
@@ -262,7 +278,7 @@ describe("where it goes, and when it closes", () => {
     const { popup, anchor } = make();
     popup.open("学习", anchor, new Event("click"));
     vi.runOnlyPendingTimers();
-    const handler = (popup as any).outsideHandler as (e: MouseEvent) => void;
+    const handler = (popup as any).outside.handler as (e: MouseEvent) => void;
     (popup as any).el = null;
     expect(() => handler(new MouseEvent("click"))).not.toThrow();
   });

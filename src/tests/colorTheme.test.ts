@@ -11,18 +11,21 @@ describe("colorTheme", () => {
     setProperty.mockReset();
     removeProperty.mockReset();
     accent = "";
-    (globalThis as any).document = {
+    doc = {
       body: {
         style: { setProperty, removeProperty },
       },
-    };
-    (globalThis as any).getComputedStyle = vi.fn(() => ({
-      getPropertyValue: (name: string) => (name === "--interactive-accent" ? accent : ""),
-    }));
+      win: {
+        getComputedStyle: vi.fn(() => ({
+          getPropertyValue: (name: string) => (name === "--interactive-accent" ? accent : ""),
+        })),
+      },
+    } as any;
   });
+  let doc: Document;
 
   it("applyCustomColors writes all top-level and HSK CSS vars", () => {
-    applyCustomColors(DEFAULT_SETTINGS);
+    applyCustomColors(DEFAULT_SETTINGS, [doc]);
     expect(setProperty).toHaveBeenCalledWith("--cci-user-color-known", DEFAULT_SETTINGS.customColors.known);
     expect(setProperty).toHaveBeenCalledWith("--cci-user-color-partial", DEFAULT_SETTINGS.customColors.partial);
     expect(setProperty).toHaveBeenCalledWith("--cci-user-color-unknown", DEFAULT_SETTINGS.customColors.unknown);
@@ -31,8 +34,24 @@ describe("colorTheme", () => {
     expect(setProperty).toHaveBeenCalledTimes(11);
   });
 
+  it("applyCustomColors colors every document it is given (the workspace's and each pop-out's), and none it is not", () => {
+    const other = { body: { style: { setProperty: vi.fn(), removeProperty: vi.fn() } } } as any;
+    applyCustomColors(DEFAULT_SETTINGS, [doc, other]);
+    expect(setProperty).toHaveBeenCalledTimes(11);
+    expect(other.body.style.setProperty).toHaveBeenCalledTimes(11);
+    setProperty.mockReset();
+    applyCustomColors(DEFAULT_SETTINGS, []);
+    expect(setProperty).not.toHaveBeenCalled();
+  });
+
+  it("deriveHskColorsFromAccent reads the accent of the document it is given", () => {
+    accent = "#3b82f6";
+    deriveHskColorsFromAccent(doc);
+    expect((doc.win.getComputedStyle as any).mock.calls[0][0]).toBe(doc.body);
+  });
+
   it("applyCustomColors clears the text-color vars while the feature is off", () => {
-    applyCustomColors(DEFAULT_SETTINGS);
+    applyCustomColors(DEFAULT_SETTINGS, [doc]);
     for (const v of ["--cci-user-text-chars", "--cci-user-text-pinyin", "--cci-user-text-gloss"]) {
       expect(removeProperty).toHaveBeenCalledWith(v);
       expect(setProperty).not.toHaveBeenCalledWith(v, expect.anything());
@@ -43,7 +62,7 @@ describe("colorTheme", () => {
     applyCustomColors({
       ...DEFAULT_SETTINGS,
       textColors: { enabled: true, chars: "#111111", pinyin: "#222222", gloss: "#333333" },
-    });
+    }, [doc]);
     expect(setProperty).toHaveBeenCalledWith("--cci-user-text-chars", "#111111");
     expect(setProperty).toHaveBeenCalledWith("--cci-user-text-pinyin", "#222222");
     expect(setProperty).toHaveBeenCalledWith("--cci-user-text-gloss", "#333333");
@@ -52,12 +71,12 @@ describe("colorTheme", () => {
 
   it("deriveHskColorsFromAccent falls back to built-in defaults when accent is unparseable", () => {
     accent = "not-a-color";
-    expect(deriveHskColorsFromAccent()).toEqual(DEFAULT_SETTINGS.customColors.hsk);
+    expect(deriveHskColorsFromAccent(doc)).toEqual(DEFAULT_SETTINGS.customColors.hsk);
   });
 
   it("deriveHskColorsFromAccent derives seven hex shades from a valid accent", () => {
     accent = "rgb(255, 0, 0)";
-    const out = deriveHskColorsFromAccent();
+    const out = deriveHskColorsFromAccent(doc);
     expect(Object.keys(out)).toEqual(["1", "2", "3", "4", "5", "6", "7"]);
     for (const level of Object.keys(out)) {
       expect(out[level as keyof typeof out]).toMatch(/^#[0-9a-f]{6}$/);
@@ -69,7 +88,7 @@ describe("colorTheme", () => {
     // of normalizeToHex went unexercised, as did most hue sectors below.
     const derive = (a: string) => {
       accent = a;
-      return deriveHskColorsFromAccent();
+      return deriveHskColorsFromAccent(doc);
     };
     const isHexRamp = (out: Record<string, string>) =>
       Object.values(out).every((c) => /^#[0-9a-f]{6}$/.test(c));

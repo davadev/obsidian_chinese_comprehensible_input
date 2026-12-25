@@ -741,7 +741,7 @@ export class CciSettingsTab extends PluginSettingTab {
         disabled: this.einkOn,
         action: () => {
           void (async () => {
-            this.plugin.settings.customColors.hsk = deriveHskColorsFromAccent();
+            this.plugin.settings.customColors.hsk = deriveHskColorsFromAccent(this.plugin.app.workspace.containerEl.doc);
             this.plugin.settings.hskColorsDerivedFromAccent = true;
             await this.persist("customColors.hsk");
             this.update();
@@ -756,7 +756,7 @@ export class CciSettingsTab extends PluginSettingTab {
           void (async () => {
             this.plugin.settings.customColors = {
               ...DEFAULT_CUSTOM_COLORS,
-              hsk: deriveHskColorsFromAccent(),
+              hsk: deriveHskColorsFromAccent(this.plugin.app.workspace.containerEl.doc),
             };
             this.plugin.settings.hskColorsDerivedFromAccent = true;
             await this.persist("customColors");

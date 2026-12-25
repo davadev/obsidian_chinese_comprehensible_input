@@ -58,6 +58,7 @@ function make(over: Partial<CciSettings> = {}, sync: Partial<CciSettings["sync"]
     app: { vault: { adapter }, setting: undefined as unknown },
     hasUserTouchedSettings: vi.fn(async () => true),
     saveSettingsSilently: vi.fn(async () => {}),
+    applyColors: vi.fn(),
     refreshChineseViews: vi.fn(),
     refreshStatsViews: vi.fn(),
   };

@@ -38,9 +38,9 @@ export interface EditDictionaryProps {
 }
 
 export class EditDictionaryModal extends Modal {
-  /** iOS: keeps the modal above the keyboard by following the visual viewport. */
+  /** iOS: keeps the modal above the keyboard by following the visual viewport of the modal's own window. */
   private readonly fitToViewport = (): void => {
-    const vv = window.visualViewport;
+    const vv = this.containerEl.win.visualViewport;
     if (!vv) return;
     this.contentEl.style.maxHeight = `${vv.height - 60}px`;
   };
@@ -55,7 +55,7 @@ export class EditDictionaryModal extends Modal {
     contentEl.empty();
     contentEl.addClass("cci-edit-dict-modal");
 
-    window.visualViewport?.addEventListener("resize", this.fitToViewport);
+    this.containerEl.win.visualViewport?.addEventListener("resize", this.fitToViewport);
     this.fitToViewport();
 
     contentEl.createEl("h3", {
@@ -130,7 +130,7 @@ export class EditDictionaryModal extends Modal {
   }
 
   onClose(): void {
-    window.visualViewport?.removeEventListener("resize", this.fitToViewport);
+    this.containerEl.win.visualViewport?.removeEventListener("resize", this.fitToViewport);
     this.contentEl.empty();
   }
 

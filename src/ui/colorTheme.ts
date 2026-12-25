@@ -1,14 +1,20 @@
 import { CciSettings, CustomColors } from "../settings/types";
 
 /**
- * Push the user's custom colors into CSS custom properties on document.body
- * so the existing `.cci-color-*` selectors pick them up via color-mix().
+ * Push the user's custom colors into CSS custom properties on the body of
+ * each document given, so the existing `.cci-color-*` selectors pick them
+ * up via color-mix().
  *
- * Called from main.ts at onload and again from saveSettings so a color
- * picker change takes effect live without restart.
+ * The caller names the documents that show notes (`plugin.applyColors()`):
+ * the workspace's and its pop-out windows'. Never `activeDocument`: the
+ * plugin is switched on, and colors are picked, from the settings, which
+ * Obsidian 1.16's native interface can show in a document of its own.
  */
-export function applyCustomColors(settings: CciSettings): void {
-  const root = activeDocument.body;
+export function applyCustomColors(settings: CciSettings, docs: Iterable<Document>): void {
+  for (const doc of docs) applyToRoot(settings, doc.body);
+}
+
+function applyToRoot(settings: CciSettings, root: HTMLElement): void {
   applyTextColors(settings, root);
   const c = settings.customColors;
   root.style.setProperty("--cci-user-color-known", c.known);
@@ -45,11 +51,12 @@ function applyTextColors(settings: CciSettings, root: HTMLElement): void {
  * (HSK 1 lightest → HSK 7 darkest) by varying HSL lightness on the same
  * hue. Used as the install-time default and by the Reset button.
  *
+ * `doc` is the workspace's document: its theme is the one notes are read in.
  * If the accent value can't be parsed (very old theme, non-hex color),
  * fall back to the built-in rainbow defaults from defaults.ts.
  */
-export function deriveHskColorsFromAccent(): CustomColors["hsk"] {
-  const accent = readAccentHex();
+export function deriveHskColorsFromAccent(doc: Document): CustomColors["hsk"] {
+  const accent = readAccentHex(doc);
   const hsl = accent ? hexToHsl(accent) : null;
   if (!hsl) {
     return {
@@ -81,8 +88,8 @@ export function deriveHskColorsFromAccent(): CustomColors["hsk"] {
   return out;
 }
 
-function readAccentHex(): string | null {
-  const cs = getComputedStyle(activeDocument.body);
+function readAccentHex(doc: Document): string | null {
+  const cs = doc.win.getComputedStyle(doc.body);
   // Obsidian exposes the accent as `--interactive-accent` in hex form on
   // recent versions and as `--accent` / `--accent-h` etc. on older ones.
   const tryVars = ["--interactive-accent", "--text-accent", "--accent"];
