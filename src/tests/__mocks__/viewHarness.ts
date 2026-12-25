@@ -33,6 +33,7 @@ export function makeView(data: string, modeOrOpts: string | HarnessOptions = "re
     dictionaryCustomWords: {},
     story: { previewPath: () => "none" },
     exposure: { resetSession: vi.fn() },
+    closeWordPopup: vi.fn(),
     vocab: { get: () => undefined },
     activeViewMode: () => state.mode,
     setActiveViewMode: (m: string) => void (state.mode = m),

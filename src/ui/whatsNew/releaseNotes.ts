@@ -44,7 +44,7 @@ export const RELEASE_NOTES: ReleaseNote[] = [
       {
         title: "Colors and the word card in every window",
         text:
-          "Your custom colors reach every window that shows notes, even when you change them in the settings, and the word card opens in the window you tapped the word in.",
+          "Your custom colors reach every window that shows notes, even when you change them in the settings, and the word card and the toolbar menus open in the window you tapped in. Closing a note no longer leaves its word card or a toolbar menu on screen.",
       },
     ],
   },

@@ -66,6 +66,7 @@ export function workspace(byType: Record<string, Leaf[]> = {}, over: Record<stri
     setActiveLeaf: vi.fn(),
     openLinkText: vi.fn(async () => {}),
     onLayoutReady: vi.fn((cb: () => void) => cb()),
+    iterateAllLeaves: vi.fn(),
     on: vi.fn(() => ({})),
     /** The workspace's own document: the custom colors go on its body. */
     containerEl: { doc: workspaceDoc() },

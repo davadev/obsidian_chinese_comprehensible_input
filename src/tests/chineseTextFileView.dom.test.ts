@@ -96,6 +96,15 @@ describe("ChineseTextFileView mounted in a DOM (#119)", () => {
     expect(editorOf(view)).toBeNull();
     expect(plugin.exposure.resetSession).toHaveBeenCalled();
   });
+
+  it("closing the view closes the word card and the toolbar's menus, which hang in the page's body", async () => {
+    const { view, plugin } = makeView("你好\n");
+    await view.onOpen();
+    const closeMenus = vi.spyOn((view as any).toolbar, "closeMenus");
+    await view.onClose();
+    expect(plugin.closeWordPopup).toHaveBeenCalledTimes(1);
+    expect(closeMenus).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("tap-to-format through the real plugin method and a mounted view (#112, #119)", () => {

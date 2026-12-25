@@ -292,7 +292,7 @@ describe("unloading", () => {
   it("resets the crash counter, then flushes the vocabulary and both mirrors, in that order", async () => {
     const calls: string[] = [];
     const o: any = bind({
-      resetCrashCounter: vi.fn(async () => void calls.push("reset")),
+      popup: { close: vi.fn() }, resetCrashCounter: vi.fn(async () => void calls.push("reset")),
       vocab: { flushSave: vi.fn(async () => void calls.push("save")), flushMirrorNow: vi.fn(async () => void calls.push("mirror")) },
       settingsMirror: { flushNow: vi.fn(async () => void calls.push("settings")) },
     });
@@ -306,7 +306,7 @@ describe("unloading", () => {
     const detach = vi.fn();
     const o: any = bind({
       app: { workspace: { detachLeavesOfType: detach } },
-      resetCrashCounter: vi.fn(async () => {}),
+      popup: { close: vi.fn() }, resetCrashCounter: vi.fn(async () => {}),
       vocab: { flushSave: vi.fn(async () => {}), flushMirrorNow: vi.fn(async () => {}) },
       settingsMirror: undefined,
     });
@@ -317,12 +317,12 @@ describe("unloading", () => {
 
   it("a settings mirror that fails to flush, or does not exist, does not break unloading", async () => {
     const failing: any = bind({
-      resetCrashCounter: vi.fn(async () => {}),
+      popup: { close: vi.fn() }, resetCrashCounter: vi.fn(async () => {}),
       vocab: { flushSave: vi.fn(async () => {}), flushMirrorNow: vi.fn(async () => {}) },
       settingsMirror: { flushNow: vi.fn(async () => { throw new Error("x"); }) },
     });
     expect(() => failing.onunload()).not.toThrow();
-    const none: any = bind({ resetCrashCounter: vi.fn(async () => {}), vocab: { flushSave: vi.fn(async () => {}), flushMirrorNow: vi.fn(async () => {}) }, settingsMirror: undefined });
+    const none: any = bind({ popup: { close: vi.fn() }, resetCrashCounter: vi.fn(async () => {}), vocab: { flushSave: vi.fn(async () => {}), flushMirrorNow: vi.fn(async () => {}) }, settingsMirror: undefined });
     expect(() => none.onunload()).not.toThrow();
     await vi.advanceTimersByTimeAsync(0);
   });

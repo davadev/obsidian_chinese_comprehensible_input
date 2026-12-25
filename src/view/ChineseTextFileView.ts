@@ -299,6 +299,10 @@ export class ChineseTextFileView extends TextFileView {
   }
 
   async onClose(): Promise<void> {
+    // The word card and the toolbar's menus hang in the page's body, not in this view: without this they stayed on
+    // screen over whatever came next (on a phone, the card's bottom sheet over the next note).
+    this.plugin.closeWordPopup();
+    this.toolbar?.closeMenus();
     if (this.editor) {
       this.editor.destroy();
       this.editor = null;

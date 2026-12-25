@@ -92,7 +92,8 @@ export default class CciPlugin extends Plugin {
   phraseExplain!: PhraseExplainService;
   proofread!: ProofreadService;
   simplify!: SimplifyService;
-  popup!: WordPopup;
+  /** Made with the plugin, not in onload: onunload closes it even after a load that failed early. */
+  readonly popup: WordPopup = new WordPopup(this);
   /**
    * Per-entry dictionary overrides + user-added custom words. Live at
    * top-level in the plugin data blob so they survive a dictionary
@@ -618,7 +619,6 @@ export default class CciPlugin extends Plugin {
       (text) => looksTraditional(text, this.dictionary),
       () => ({ extra: ai().promptExtras.simplify, override: ai().promptOverrides.simplify })
     );
-    this.popup = new WordPopup(this);
 
     this.registerView(VIEW_TYPE_CHINESE, (leaf) => new ChineseTextFileView(leaf, this));
     this.registerView(VIEW_TYPE_STATS, (leaf) => new StatsView(leaf, this));
@@ -671,7 +671,16 @@ export default class CciPlugin extends Plugin {
     this.registerDomEvent(window, "focus", () => {
       void this.checkSettingsMirrorOnce();
     });
-    this.app.workspace.onLayoutReady(() => this.injectMarkdownHeaderActions());
+    this.app.workspace.onLayoutReady(() => {
+      this.injectMarkdownHeaderActions();
+      // Pop-outs restored with the layout, or open when the plugin is switched on, fired no window-open for us.
+      const main = this.app.workspace.containerEl.doc;
+      this.app.workspace.iterateAllLeaves((leaf) => {
+        const doc = leaf.view.containerEl.doc;
+        if (doc !== main) this.popoutDocs.add(doc);
+      });
+      this.applyColors();
+    });
 
     // Background bootstrap: auto-download the dictionary if missing, then
     // index the vault on first run so the stats dashboard reflects every
@@ -861,6 +870,8 @@ export default class CciPlugin extends Plugin {
   }
 
   onunload(): void {
+    // The word card lives in the page's body, outside every view: take it (and its click listener) with the plugin.
+    this.closeWordPopup();
     // Fire-and-forget the flush chain so Obsidian's void-returning Plugin
     // signature is preserved. Detaching leaves is intentionally skipped: the
     // review lint rule `obsidianmd/detach-leaves` forbids it, because the view would come back at its default
@@ -1771,6 +1782,11 @@ export default class CciPlugin extends Plugin {
       return;
     }
     new GenerateStoryModal(this.app, this).open();
+  }
+
+  /** Close the word card, if one is open (a closing reader, the plugin unloading). */
+  closeWordPopup(): void {
+    this.popup.close();
   }
 
   openWordPopup(surface: string, target: HTMLElement, ev: Event, sentence?: string): void {
