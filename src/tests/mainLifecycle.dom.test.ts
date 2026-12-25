@@ -422,6 +422,17 @@ describe("events and timers wired at load", () => {
     return { ...env, ws };
   };
 
+  it("a pop-out window already open when the plugin is switched on gets the custom colors once the layout is ready", async () => {
+    const popout = document.implementation.createHTMLDocument("popout");
+    const env = load();
+    const leaves = [{ view: { containerEl: document.createElement("div") } }, { view: { containerEl: popout.body.appendChild(popout.createElement("div")) } }];
+    env.app.workspace.iterateAllLeaves = (cb: (l: unknown) => void) => leaves.forEach(cb);
+    await env.plugin.onload();
+    env.plugin.settings.customColors.known = "#abcdef";
+    for (const cb of env.layoutReady) cb();
+    expect(popout.body.style.getPropertyValue("--cci-user-color-known")).toBe("#abcdef");
+  });
+
   it("a pop-out window gets the custom colors when it opens, and is let go when it closes", async () => {
     const { plugin, ws } = await loaded();
     const popout = document.implementation.createHTMLDocument("popout");
@@ -568,5 +579,16 @@ describe("unloading a loaded plugin", () => {
     env.plugin.onunload();
     await vi.advanceTimersByTimeAsync(0);
     expect(crashState(env).counter).toBe(0);
+  });
+
+  it("an open word card goes with the plugin (it hangs in the page's body, outside every view)", async () => {
+    const env = load();
+    await env.plugin.onload();
+    const anchor = document.createElement("span");
+    document.body.appendChild(anchor);
+    env.plugin.openWordPopup("学习", anchor, new Event("click"));
+    expect(document.querySelector(".cci-popup")).not.toBeNull();
+    env.plugin.onunload();
+    expect(document.querySelector(".cci-popup")).toBeNull();
   });
 });

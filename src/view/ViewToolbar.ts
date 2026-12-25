@@ -29,6 +29,8 @@ import {
 export class ViewToolbar {
   private bannerEl!: HTMLElement;
   private statsEl: HTMLElement | null = null;
+  /** How to close each menu that is open: removes it with its listeners and runs its `onClose`. */
+  private readonly menuClosers = new Map<HTMLElement, () => void>();
   private formatLabelEl!: HTMLElement;
   private explainLabelEl!: HTMLElement;
   private getDocText: () => string;
@@ -42,6 +44,16 @@ export class ViewToolbar {
   ) {
     this.getDocText = getDocText ?? (() => "");
     this.render();
+  }
+
+  /** Close one menu the toolbar opened, listeners and all. */
+  private closeMenu(menu: HTMLElement): void {
+    this.menuClosers.get(menu)?.();
+  }
+
+  /** Close every menu the toolbar has open: the view is going away, so its menus must not stay on screen. */
+  closeMenus(): void {
+    for (const close of [...this.menuClosers.values()]) close();
   }
 
   refresh(): void {
@@ -85,7 +97,7 @@ export class ViewToolbar {
     overflow.addEventListener("click", (e) => {
       e.stopPropagation();
       if (menu) {
-        menu.remove();
+        this.closeMenu(menu);
         menu = null;
         return;
       }
@@ -372,7 +384,7 @@ export class ViewToolbar {
     formatsBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       if (menu) {
-        menu.remove();
+        this.closeMenu(menu);
         menu = null;
         return;
       }
@@ -406,7 +418,7 @@ export class ViewToolbar {
     pick.addEventListener("click", (e) => {
       e.stopPropagation();
       if (menu) {
-        menu.remove();
+        this.closeMenu(menu);
         menu = null;
         return;
       }
@@ -455,8 +467,7 @@ export class ViewToolbar {
       const choose = () => {
         radio.checked = true;
         onPick(opt.id);
-        menu.remove();
-        onClose();
+        this.closeMenu(menu);
       };
       radio.addEventListener("change", choose);
       item.addEventListener("click", (ev) => {
@@ -474,44 +485,50 @@ export class ViewToolbar {
 
   /** The menu element positioned under `anchor`, with its outside-click, resize and rotation handling. */
   private floatingMenu(anchor: HTMLElement, onClose: () => void): HTMLElement {
+    // The toolbar's own document and window, not the active ones: a pop-out, or a view Obsidian 1.16 shows in a
+    // document of its own, must get the menu, the listeners and the measurements of the window it is in.
+    const doc = anchor.doc;
+    const win = anchor.win;
     const menu = createDiv();
     menu.className = "cci-overflow-menu";
-    activeDocument.body.appendChild(menu);
+    doc.body.appendChild(menu);
     const r = anchor.getBoundingClientRect();
     // One number for both the offset and the height clamp — see
     // overflowMenuLayout.ts. The custom property is what lets the CSS max-height
     // subtract how far down the anchor sits.
-    const top = overflowMenuTopPx(r.bottom, window.innerHeight);
+    const top = overflowMenuTopPx(r.bottom, win.innerHeight);
     menu.style.top = `${top}px`;
     menu.style.setProperty("--cci-overflow-top", `${top}px`);
     menu.style.left = `${Math.max(8, r.left)}px`;
 
-    // `closed` makes close() idempotent. Without it, a resize firing before the
-    // deferred registration below would tear the menu down and then the timeout
-    // would bind an orphaned document listener to a menu that no longer exists.
+    // `closed` stops the deferred registration below: a resize can close the menu
+    // first, and the timeout would then bind an orphaned document listener. Every
+    // close removes all listeners and the `menuClosers` entry, so it runs once.
     let closed = false;
     const close = () => {
       closed = true;
+      this.menuClosers.delete(menu);
       menu.remove();
-      activeDocument.removeEventListener("click", onDocClick, true);
-      window.removeEventListener("resize", close);
-      window.removeEventListener("orientationchange", close);
+      doc.removeEventListener("click", onDocClick, true);
+      win.removeEventListener("resize", close);
+      win.removeEventListener("orientationchange", close);
       onClose();
     };
+    this.menuClosers.set(menu, close);
     const onDocClick = (ev: MouseEvent) => {
       if (!ev.composedPath().includes(menu) && ev.target !== anchor) close();
     };
     // Defer so the opening click doesn't immediately close it.
     window.setTimeout(() => {
       if (closed) return;
-      activeDocument.addEventListener("click", onDocClick, true);
+      doc.addEventListener("click", onDocClick, true);
     }, 0);
     // `top`, `left` and the height clamp are all snapshots of the anchor rect and
     // the viewport at open time, so a resize or rotation leaves the menu
     // mis-anchored horizontally as well as mis-sized. Closing is both simpler and
     // more correct than recomputing half of it.
-    window.addEventListener("resize", close);
-    window.addEventListener("orientationchange", close);
+    win.addEventListener("resize", close);
+    win.addEventListener("orientationchange", close);
     return menu;
   }
 
@@ -569,32 +586,37 @@ export class ViewToolbar {
   }
 
   private buildOverflowMenu(anchor: HTMLElement, onClose: () => void): HTMLElement {
+    // The toolbar's own document and window: see floatingMenu.
+    const doc = anchor.doc;
+    const win = anchor.win;
     const menu = createDiv();
     menu.className = "cci-overflow-menu";
-    activeDocument.body.appendChild(menu);
+    doc.body.appendChild(menu);
     const r = anchor.getBoundingClientRect();
     // One number for both the offset and the height clamp — see
     // overflowMenuLayout.ts. The custom property is what lets the CSS max-height
     // subtract how far down the anchor sits.
-    const top = overflowMenuTopPx(r.bottom, window.innerHeight);
+    const top = overflowMenuTopPx(r.bottom, win.innerHeight);
     menu.style.top = `${top}px`;
     menu.style.setProperty("--cci-overflow-top", `${top}px`);
-    menu.style.right = `${Math.max(8, window.innerWidth - r.right)}px`;
+    menu.style.right = `${Math.max(8, win.innerWidth - r.right)}px`;
 
     // Single close path. Every caller below goes through it so the node, the
     // listeners and the trigger's reference are always torn down together.
-    // `closed` makes it idempotent: a resize can fire before the deferred
-    // registration below, and without the flag that timeout would bind an
-    // orphaned document listener to a menu that is already gone.
+    // `closed` stops the deferred registration below when a resize closed the
+    // menu first; every close removes all listeners and the `menuClosers` entry,
+    // so it runs once.
     let closed = false;
     const close = () => {
       closed = true;
+      this.menuClosers.delete(menu);
       menu.remove();
-      activeDocument.removeEventListener("click", off);
-      window.removeEventListener("resize", close);
-      window.removeEventListener("orientationchange", close);
+      doc.removeEventListener("click", off);
+      win.removeEventListener("resize", close);
+      win.removeEventListener("orientationchange", close);
       onClose();
     };
+    this.menuClosers.set(menu, close);
     const off = (e: MouseEvent) => {
       if (e.composedPath().includes(menu)) return;
       close();
@@ -862,14 +884,14 @@ export class ViewToolbar {
     // Defer so the opening click doesn't immediately close it.
     window.setTimeout(() => {
       if (closed) return;
-      activeDocument.addEventListener("click", off);
+      doc.addEventListener("click", off);
     }, 0);
     // `top`, `right` and the height clamp are all snapshots of the anchor rect and
     // the viewport at open time, so a resize or rotation leaves the menu
     // mis-anchored horizontally as well as mis-sized. Closing is both simpler and
     // more correct than recomputing half of it.
-    window.addEventListener("resize", close);
-    window.addEventListener("orientationchange", close);
+    win.addEventListener("resize", close);
+    win.addEventListener("orientationchange", close);
     return menu;
   }
 }

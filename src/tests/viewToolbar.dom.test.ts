@@ -124,6 +124,52 @@ describe("ViewToolbar under a DOM (#119)", () => {
   });
 });
 
+describe("ViewToolbar menus belong to the toolbar's own document, and close cleanly", () => {
+  const formatsBtn = (c: HTMLElement) => Array.from(c.querySelectorAll("button")).find((b) => b.textContent === "Formats ▾")!;
+
+  it("a toolbar in another document (a pop-out, or a view Obsidian 1.16 shows apart) opens its menus there, not in the active document", () => {
+    const other = document.implementation.createHTMLDocument("other");
+    Object.defineProperty(other, "defaultView", { value: window }); // a real document has a window; a test-made one does not
+    const plugin = makePlugin({}, "format");
+    const container = other.createElement("div");
+    other.body.appendChild(container);
+    new ViewToolbar(plugin, container, vi.fn(), () => "");
+    trigger(container).click();
+    expect(other.querySelector(".cci-overflow-menu")).not.toBeNull();
+    expect(menu()).toBeNull();
+    vi.runOnlyPendingTimers();
+    other.dispatchEvent(new MouseEvent("click"));
+    expect(other.querySelector(".cci-overflow-menu")).toBeNull();
+    formatsBtn(container).click();
+    expect(other.querySelector(".cci-overflow-menu")).not.toBeNull();
+    expect(menu()).toBeNull();
+  });
+
+  it("closing a menu with its own button takes its listeners too", () => {
+    const { container } = mount({}, "format");
+    const remove = vi.spyOn(document, "removeEventListener");
+    for (const open of [() => trigger(container).click(), () => formatsBtn(container).click()]) {
+      remove.mockClear();
+      open();
+      vi.runOnlyPendingTimers();
+      open();
+      expect(menu()).toBeNull();
+      expect(remove.mock.calls.some((c) => c[0] === "click")).toBe(true);
+    }
+  });
+
+  it("closeMenus closes every open menu (the view is going away)", () => {
+    const { container, toolbar } = mount({}, "format");
+    trigger(container).click();
+    formatsBtn(container).click();
+    expect(document.querySelectorAll(".cci-overflow-menu").length).toBeGreaterThan(0);
+    toolbar.closeMenus();
+    expect(menu()).toBeNull();
+    trigger(container).click();
+    expect(menu(), "the trigger opens again after closeMenus").toBeTruthy();
+  });
+});
+
 describe("ViewToolbar format picker under a DOM (#119)", () => {
   const formatsBtn = (c: HTMLElement) => Array.from(c.querySelectorAll("button")).find((b) => b.textContent === "Formats ▾")!;
   const labels = () => Array.from(menu()?.querySelectorAll(".cci-overflow-item span:not(.cci-format-swatch)") ?? []).map((s) => s.textContent);
