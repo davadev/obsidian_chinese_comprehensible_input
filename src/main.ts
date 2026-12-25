@@ -1443,20 +1443,33 @@ export default class CciPlugin extends Plugin {
       id: "toggle-mark-known",
       name: "Toggle Chinese mark-known mode",
       icon: "check-circle-2",
-      callback: () => this.setActiveViewMode(this.viewMode === "mark-known" ? "read" : "mark-known"),
+      callback: () => this.changeModeFromCommand((m) => (m === "mark-known" ? "read" : "mark-known")),
     });
     this.addCommand({
       id: "toggle-mark-unknown",
       name: "Toggle Chinese mark-unknown mode",
       icon: "x-circle",
-      callback: () => this.setActiveViewMode(this.viewMode === "mark-unknown" ? "read" : "mark-unknown"),
+      callback: () => this.changeModeFromCommand((m) => (m === "mark-unknown" ? "read" : "mark-unknown")),
     });
     this.addCommand({
       id: "clear-marking-mode",
       name: "Clear Chinese marking mode",
       icon: "glasses",
-      callback: () => this.setActiveViewMode("read"),
+      callback: () => this.changeModeFromCommand(() => "read"),
     });
+  }
+
+  /**
+   * The mode commands act on the reader in front of the person. Run anywhere else (from the phone's bar, say, over a
+   * Markdown note) they used to change a mode nobody could see, and the next note opened in the reader then marked
+   * words on the first tap. Now they say what is needed and change nothing.
+   */
+  private changeModeFromCommand(next: (current: ViewMode) => ViewMode): void {
+    if (!this.app.workspace.getActiveViewOfType(ChineseTextFileView)) {
+      new Notice("Open a note in the Chinese learning view first.");
+      return;
+    }
+    this.setActiveViewMode(next(this.viewMode));
   }
 
   // View helpers -------------------------------------------------------

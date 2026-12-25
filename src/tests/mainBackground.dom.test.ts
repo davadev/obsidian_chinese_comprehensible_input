@@ -4,6 +4,7 @@ import { TFile, TFolder } from "obsidian";
 import { installObsidianDom } from "./__mocks__/obsidianDom";
 import { Notice } from "./__mocks__/obsidian"; // the stub itself: `Notice.instances` is not in the real typings
 import { bind, settings } from "./__mocks__/mainHarness";
+import { ChineseTextFileView } from "../view/ChineseTextFileView";
 
 /**
  * The plugin's background work: the once-a-day story (all its gates, the cross-device check, the retry throttle), the
@@ -339,6 +340,7 @@ describe("the commands", () => {
       openStatsView: vi.fn(async () => {}),
       showWhatsNew: vi.fn(),
       setActiveViewMode: vi.fn(),
+      app: { workspace: { getActiveViewOfType: vi.fn(() => ({})) } },
     });
     o.registerCommands();
     expect(Object.keys(commands)).toEqual(["backup-now", "open-current-in-chinese-view", "generate-review-story", "show-whats-new", "open-vocab-stats", "toggle-mark-known", "toggle-mark-unknown", "clear-marking-mode"]);
@@ -363,5 +365,21 @@ describe("the commands", () => {
     expect(o.setActiveViewMode).toHaveBeenLastCalledWith("read");
     commands["clear-marking-mode"].callback();
     expect(o.setActiveViewMode).toHaveBeenLastCalledWith("read");
+  });
+
+  it("the mode commands change nothing unless the Chinese learning view is in front, and say so (e.g. run from the phone's bar over a Markdown note)", () => {
+    const commands: Record<string, { callback: () => unknown }> = {};
+    const o: any = bind({
+      viewMode: "read",
+      addCommand: vi.fn((c: { id: string; callback: () => unknown }) => void (commands[c.id] = c)),
+      setActiveViewMode: vi.fn(),
+      app: { workspace: { getActiveViewOfType: vi.fn(() => null) } },
+    });
+    o.registerCommands();
+    Notice.instances.length = 0;
+    for (const id of ["toggle-mark-known", "toggle-mark-unknown", "clear-marking-mode"]) commands[id].callback();
+    expect(o.setActiveViewMode).not.toHaveBeenCalled();
+    expect(Notice.instances.map((n) => n.message)).toEqual(Array(3).fill("Open a note in the Chinese learning view first."));
+    expect(o.app.workspace.getActiveViewOfType).toHaveBeenCalledWith(ChineseTextFileView);
   });
 });

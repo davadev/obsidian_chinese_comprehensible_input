@@ -34,7 +34,7 @@ export const RELEASE_NOTES: ReleaseNote[] = [
       {
         title: "Commands with icons",
         text:
-          "Obsidian 1.16 lets you put any command on the phone's bottom bar or the editor toolbar, where only its icon shows. Every command of this plugin now has an icon of its own, and opening a note in the learning view uses the 中 icon.",
+          "Obsidian 1.16 lets you put any command on the phone's bottom bar or the editor toolbar, where only its icon shows. Every command of this plugin now has an icon of its own, and opening a note in the learning view uses the 中 icon. The marking commands only work while the learning view is in front; anywhere else they now say so instead of quietly switching the next note you open into marking mode.",
       },
       {
         title: "Notices on phones",
