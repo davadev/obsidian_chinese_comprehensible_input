@@ -3,7 +3,6 @@ import { normalizePath } from "obsidian";
 import type CciPlugin from "../main";
 import { CciSettings } from "./types";
 import { DEFAULT_SETTINGS } from "./defaults";
-import { applyCustomColors } from "../ui/colorTheme";
 import { filterSettingsForSharing } from "./SettingsIO";
 import { deepEqual, flatten, unflatten } from "./settingsMerge";
 import {
@@ -251,7 +250,7 @@ export class SettingsMirror {
     const next = JSON.parse(JSON.stringify(this.plugin.settings)) as JsonRecord;
     deepMerge(next, patch);
     this.plugin.settings = { ...DEFAULT_SETTINGS, ...(next as Partial<CciSettings>) };
-    applyCustomColors(this.plugin.settings);
+    this.plugin.applyColors();
     this.appliedRemoteUpdatedAt = remoteUpdatedAt;
     this.lastWrittenHash = await hashString(rawContent);
     // remote: this envelope came from another device, so a script change in it

@@ -5,7 +5,7 @@ import { Platform } from "obsidian";
 import { installObsidianDom } from "./__mocks__/obsidianDom";
 import { Notice } from "./__mocks__/obsidian"; // the stub itself: `Notice.instances` is not in the real typings
 import { fakeApp } from "./__mocks__/mainHarness";
-import { VIEW_TYPE_CHINESE, VIEW_TYPE_STATS } from "../constants";
+import { PLUGIN_ICON, VIEW_TYPE_CHINESE, VIEW_TYPE_STATS } from "../constants";
 
 /**
  * Loading the whole plugin, with the real services on an in-memory vault and a workspace that records what was
@@ -165,6 +165,15 @@ describe("what a good load sets up", () => {
     expect(env.plugin.settingTabs).toHaveLength(1);
     expect(env.plugin.commands.map((c: any) => c.id)).toContain("backup-now");
     expect(env.plugin.intervals.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("every command has an icon of its own (Obsidian 1.16 puts commands on the phone's bars as icon-only buttons)", async () => {
+    const env = load();
+    await env.plugin.onload();
+    const icons = env.plugin.commands.map((c: any) => c.icon);
+    expect(icons.every((i: unknown) => typeof i === "string" && i.length > 0)).toBe(true);
+    expect(new Set(icons).size).toBe(icons.length);
+    expect(env.plugin.commands.find((c: any) => c.id === "open-current-in-chinese-view").icon).toBe(PLUGIN_ICON);
   });
 
   it("hands each Explain-family service the learner's own prompt text from the live settings", async () => {
@@ -412,6 +421,20 @@ describe("events and timers wired at load", () => {
     const ws = (name: string) => env.workspaceHandlers.find((h) => h.name === name)!.cb;
     return { ...env, ws };
   };
+
+  it("a pop-out window gets the custom colors when it opens, and is let go when it closes", async () => {
+    const { plugin, ws } = await loaded();
+    const popout = document.implementation.createHTMLDocument("popout");
+    plugin.settings.customColors.known = "#123456";
+    ws("window-open")({ doc: popout });
+    expect(popout.body.style.getPropertyValue("--cci-user-color-known")).toBe("#123456");
+    expect(document.body.style.getPropertyValue("--cci-user-color-known")).toBe("#123456");
+    ws("window-close")({ doc: popout });
+    plugin.settings.customColors.known = "#654321";
+    plugin.applyColors();
+    expect(popout.body.style.getPropertyValue("--cci-user-color-known")).toBe("#123456");
+    expect(document.body.style.getPropertyValue("--cci-user-color-known")).toBe("#654321");
+  });
 
   it("opening a file or changing the layout adds the Markdown header buttons; a layout change also re-evaluates the poller", async () => {
     const { plugin, ws } = await loaded();

@@ -202,7 +202,7 @@ export class TFolder {}
 export class MarkdownView {}
 /** Registers an icon with the app: nothing to draw in a test. */
 export function addIcon(_id: string, _svg: string): void {}
-export const Platform = { isMobile: false, isIosApp: false, isAndroidApp: false };
+export const Platform = { isMobile: false, isPhone: false, isIosApp: false, isAndroidApp: false };
 /** Like the app's: forward slashes, no doubled, leading or trailing slash. */
 export function normalizePath(p: string): string {
   const n = p.replace(/\\/g, "/").replace(/\/{2,}/g, "/").replace(/^\/+|\/+$/g, "");

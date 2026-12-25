@@ -25,6 +25,7 @@
 | `src/dictionary/radicals.ts` | `radicalOf()`: a character's Kangxi radical from the generated Unihan table (`radicalMap.generated.ts`, `npm run build:radicals`) |
 | `src/ai/explain.ts`, `phrase.ts`, `proofread.ts`, `simplify.ts` | Schemas, validators and the shared `Block` model that the previews and the saved Markdown both render; `simplify.ts` also holds the difficulty measure and ranking that pick the simplest rewrite (the word lookup is `simplifyMeasure.ts`) |
 | `src/ui/ExplainModal.ts`, `PhraseModal.ts`, `BatchMnemonicModal.ts` | The Explain, lightbulb (phrase / proof read / simplify) and "Mnemonics for this note" dialogs; `usageMeter.ts` shows the OpenAI cost |
+| `src/ui/notice.ts` | `noticeWithActions`: a notice with buttons; plain text plus Obsidian's own notice buttons on a phone, so Obsidian 1.16 draws it natively |
 | `src/ui/whatsNew/` | The one-time "What's new" popup: `releaseNotes.ts` (add an entry per release), `figures.ts` (illustrations drawn from the real UI) |
 | `src/editor/chineseDecorations.ts` | `RubyWidget` + `buildChineseDecorations` ViewPlugin |
 | `src/editor/wordInteractionPlugin.ts` | Click/long-press handler for popup and marking |

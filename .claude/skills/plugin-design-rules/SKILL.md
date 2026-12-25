@@ -29,6 +29,9 @@ description: Design and code rules for this Obsidian plugin that have each preve
 - Do not bump `minAppVersion` or use newer API without checking iOS install path (0.3.0 broke it).
 - Node-only modules require `isDesktopOnly` (check-release enforces).
 - Search/filter inputs must not rebuild the DOM per keystroke (closes the phone keyboard).
+- Obsidian 1.16 native interface: settings and views can live in a document of their own. Never `activeDocument`/`window` for lookups, listeners or styles that belong to notes: use the element's `doc`/`win`, and for app-wide styles `plugin.applyColors()` (workspace document + pop-outs).
+- Every command has its own `icon` (they become icon-only buttons on the phone's bars), none that core uses nearby (`book-open`, `eye`, `archive`); check names in the installed `obsidian-*.asar`. Pinned by `mainLifecycle.dom.test.ts`.
+- A notice with buttons goes through `noticeWithActions` (`src/ui/notice.ts`): plain text plus Obsidian's `addButton` on phones, so 1.16 draws it natively. Never put own elements in `notice.messageEl` directly.
 
 ## Data safety / sync
 - Never programmatically rewrite the user's target files or axes as a side effect of load/save. `mergeForSync` must be commutative and idempotent; add property tests when touching sync/mirror.

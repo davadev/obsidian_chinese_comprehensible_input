@@ -4,7 +4,7 @@ import { EditorView } from "@codemirror/view";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { syntaxHighlighting } from "@codemirror/language";
 import type CciPlugin from "../main";
-import { VIEW_TYPE_CHINESE } from "../constants";
+import { PLUGIN_ICON, VIEW_TYPE_CHINESE } from "../constants";
 import { ViewToolbar } from "./ViewToolbar";
 import { applyEinkToRoot } from "./einkMode";
 import { cciMarkdownHighlight } from "../editor/markdownHighlight";
@@ -77,7 +77,7 @@ export class ChineseTextFileView extends TextFileView {
   }
 
   getIcon(): string {
-    return "cci-zhong";
+    return PLUGIN_ICON;
   }
 
   // TextFileView API ---------------------------------------------------

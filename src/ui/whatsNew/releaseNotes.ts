@@ -27,6 +27,28 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "0.9.7",
+    title: "What's new in 0.9.7",
+    intro: "Ready for the new phone interface of Obsidian 1.16.",
+    items: [
+      {
+        title: "Commands with icons",
+        text:
+          "Obsidian 1.16 lets you put any command on the phone's bottom bar or the editor toolbar, where only its icon shows. Every command of this plugin now has an icon of its own, and opening a note in the learning view uses the 中 icon.",
+      },
+      {
+        title: "Notices on phones",
+        text:
+          "The questions that come as a notice (switch to traditional characters, re-index the vault) now use Obsidian's own notice buttons on a phone, so they are drawn above the note instead of under it.",
+      },
+      {
+        title: "Colors and the word card in every window",
+        text:
+          "Your custom colors reach every window that shows notes, even when you change them in the settings, and the word card opens in the window you tapped the word in.",
+      },
+    ],
+  },
+  {
     version: "0.9.4",
     title: "What's new in 0.9.4",
     intro: "A maintenance release: safer settings and a cleaner plugin.",

@@ -25,6 +25,7 @@ function makePlugin(file: unknown, exists = true) {
       },
     },
     saveSettings: vi.fn(async () => {}),
+    applyColors: vi.fn(),
     refreshChineseViews: vi.fn(),
     refreshStatsViews: vi.fn(),
   };

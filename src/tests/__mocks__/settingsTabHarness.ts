@@ -2,6 +2,7 @@ import { vi } from "vitest";
 import { Setting } from "obsidian";
 import { CciSettingsTab } from "../../settings/SettingsTab";
 import { DEFAULT_SETTINGS } from "../../settings/defaults";
+import { workspaceDoc } from "./mainHarness";
 
 /**
  * The settings tab on a plain-object plugin, for tests that run under happy-dom. `walk` visits every definition the tab
@@ -41,6 +42,7 @@ export function makeSettingsTab(over: { settings?: (s: any) => void; plugin?: Re
     app: {
       name: "app",
       vault: { configDir: ".obsidian", adapter },
+      workspace: { containerEl: { doc: workspaceDoc() } },
       loadLocalStorage: vi.fn((k: string) => storage.get(k) ?? null),
       saveLocalStorage: vi.fn((k: string, v: string | null) => void (v === null ? storage.delete(k) : storage.set(k, v))),
       secretStorage: {

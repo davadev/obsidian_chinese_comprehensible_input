@@ -60,7 +60,8 @@ import { notesOfLine, notesToShow } from "./ui/whatsNew/releaseNotes";
 import { aiConfigured } from "./ai/aiConfigured";
 import { loadApiKey, migrateLegacyKeys } from "./ai/secrets";
 import { GenerateStoryModal } from "./ui/GenerateStoryModal";
-import { VIEW_TYPE_CHINESE, VIEW_TYPE_STATS } from "./constants";
+import { PLUGIN_ICON, VIEW_TYPE_CHINESE, VIEW_TYPE_STATS } from "./constants";
+import { noticeWithActions } from "./ui/notice";
 import { WordStatus } from "./vocabulary/VocabularyTypes";
 import { createQueuedDataBlobUpdater, PluginDataBlob, PluginDataMutation } from "./data/pluginDataUpdater";
 import { BackupContext, BackupService, RestoreResult, StartupResult, createGzipCodec, sha256Hex } from "./data/BackupService";
@@ -429,7 +430,7 @@ export default class CciPlugin extends Plugin {
     // "Chinese view" and avoids visual collision with Obsidian's native
     // read/edit toggle which uses book-open / pencil.
     addIcon(
-      "cci-zhong",
+      PLUGIN_ICON,
       '<text x="50" y="82" text-anchor="middle" font-family="-apple-system, system-ui, sans-serif" font-size="95" font-weight="600" fill="currentColor">中</text>'
     );
 
@@ -526,14 +527,14 @@ export default class CciPlugin extends Plugin {
     // accent color so the default looks intentional rather than rainbow.
     // Subsequent loads honor whatever the user has saved.
     if (!this.settings.hskColorsDerivedFromAccent) {
-      this.settings.customColors.hsk = deriveHskColorsFromAccent();
+      this.settings.customColors.hsk = deriveHskColorsFromAccent(this.app.workspace.containerEl.doc);
       this.settings.hskColorsDerivedFromAccent = true;
       // System-driven save (not a user setting change) — don't mark the
       // device as "touched". Otherwise a fresh install would start
       // broadcasting defaults via the settings mirror.
       void this.saveSettingsSilently();
     }
-    applyCustomColors(this.settings);
+    this.applyColors();
     // Snapshot the initial filtered-settings fingerprint so saveSettings
     // can tell whether a UI change actually altered a sync-eligible field.
     this.lastSharedFingerprint = JSON.stringify(filterSettingsForSharing(this.settings));
@@ -631,7 +632,7 @@ export default class CciPlugin extends Plugin {
     // left-panel ribbon button is redundant. iOS doesn't expose addAction,
     // so the ribbon (== bottom toolbar on mobile) stays as the entry point.
     if (Platform.isMobile) {
-      this.addRibbonIcon("cci-zhong", "Open current note in Chinese learning view", () => {
+      this.addRibbonIcon(PLUGIN_ICON, "Open current note in Chinese learning view", () => {
         void this.openCurrentInChineseView();
       });
     }
@@ -639,6 +640,14 @@ export default class CciPlugin extends Plugin {
     this.registerEvent(
       this.app.workspace.on("file-open", () => this.injectMarkdownHeaderActions())
     );
+    // Pop-out windows are documents of their own: give them the colors as they open.
+    this.registerEvent(
+      this.app.workspace.on("window-open", (win) => {
+        this.popoutDocs.add(win.doc);
+        this.applyColors();
+      })
+    );
+    this.registerEvent(this.app.workspace.on("window-close", (win) => this.popoutDocs.delete(win.doc)));
     this.registerEvent(
       this.app.workspace.on("layout-change", () => {
         this.injectMarkdownHeaderActions();
@@ -891,21 +900,38 @@ export default class CciPlugin extends Plugin {
     if (!looksTraditional(text, this.dictionary)) return;
     this.traditionalPromptShown = true;
 
-    const notice = new Notice("", 15000);
-    notice.messageEl.createDiv({
-      text: "This note looks like it uses traditional Chinese characters. Switch so words are recognised correctly?",
-    });
-    const row = notice.messageEl.createDiv({ cls: "cci-notice-actions" });
-    row.createEl("button", { text: "Switch to traditional" }).addEventListener("click", () => {
-      notice.hide();
-      this.settings.scriptVariant = "traditional";
-      void this.saveSettings().then(() => this.offerReindexAfterScriptChange());
-    });
-    row.createEl("button", { text: "Don't ask again" }).addEventListener("click", () => {
-      notice.hide();
-      this.settings.traditionalPromptDismissed = true;
-      void this.saveSettings();
-    });
+    noticeWithActions(
+      "This note looks like it uses traditional Chinese characters. Switch so words are recognised correctly?",
+      [
+        {
+          label: "Switch to traditional",
+          run: () => {
+            this.settings.scriptVariant = "traditional";
+            void this.saveSettings().then(() => this.offerReindexAfterScriptChange());
+          },
+        },
+        {
+          label: "Don't ask again",
+          run: () => {
+            this.settings.traditionalPromptDismissed = true;
+            void this.saveSettings();
+          },
+        },
+      ],
+      15000
+    );
+  }
+
+  /** Documents of pop-out windows that are open (see the `window-open` handler). */
+  private readonly popoutDocs = new Set<Document>();
+
+  /**
+   * Put the custom colors on every document that shows notes: the workspace's and its pop-outs'.
+   * Not `activeDocument`: Obsidian 1.16's native interface can show the settings, where colors are picked and the
+   * plugin is switched on, in a document of their own.
+   */
+  applyColors(): void {
+    applyCustomColors(this.settings, [this.app.workspace.containerEl.doc, ...this.popoutDocs]);
   }
 
   /**
@@ -930,18 +956,13 @@ export default class CciPlugin extends Plugin {
     // Nothing to say: a change the user just made here that does not alter what
     // is indexed needs neither a notice nor a re-index.
     if (!offer && !opts.reason) return;
-    const notice = new Notice("", 12000);
-    notice.messageEl.createDiv({
-      text: offer
+    noticeWithActions(
+      offer
         ? `${opts.reason ?? "Text script changed."} Re-index the vault so word counts match the new script?`
-        : opts.reason, // set here: no offer and no reason returned above
-    });
-    if (!offer) return;
-    const row = notice.messageEl.createDiv({ cls: "cci-notice-actions" });
-    row.createEl("button", { text: "Re-index vault" }).addEventListener("click", () => {
-      notice.hide();
-      void indexVaultWithNotice(this);
-    });
+        : (opts.reason as string), // set here: no offer and no reason returned above
+      offer ? [{ label: "Re-index vault", run: () => void indexVaultWithNotice(this) }] : [],
+      12000
+    );
   }
 
   /**
@@ -1038,7 +1059,7 @@ export default class CciPlugin extends Plugin {
         blob.__settingsTouchedAt = new Date().toISOString();
       }
     });
-    applyCustomColors(this.settings);
+    this.applyColors();
   }
 
   /** Append a token-usage record. Prunes the log to the last 35 days so
@@ -1391,41 +1412,49 @@ export default class CciPlugin extends Plugin {
     this.addCommand({
       id: "backup-now",
       name: "Back up plugin data now",
+      icon: "database-backup",
       callback: () => void this.backupNow(),
     });
     this.addCommand({
       id: "open-current-in-chinese-view",
       name: "Open current note in Chinese learning view",
+      icon: PLUGIN_ICON,
       callback: () => this.openCurrentInChineseView(),
     });
     this.addCommand({
       id: "generate-review-story",
       name: "Generate Chinese review story",
+      icon: "sparkles",
       callback: () => this.openGenerateStoryModal(),
     });
     this.addCommand({
       id: "show-whats-new",
       name: "Show what's new",
+      icon: "gift",
       callback: () => this.showWhatsNew(),
     });
     this.addCommand({
       id: "open-vocab-stats",
       name: "Data management",
+      icon: "bar-chart-3",
       callback: () => this.openStatsView(),
     });
     this.addCommand({
       id: "toggle-mark-known",
       name: "Toggle Chinese mark-known mode",
+      icon: "check-circle-2",
       callback: () => this.setActiveViewMode(this.viewMode === "mark-known" ? "read" : "mark-known"),
     });
     this.addCommand({
       id: "toggle-mark-unknown",
       name: "Toggle Chinese mark-unknown mode",
+      icon: "x-circle",
       callback: () => this.setActiveViewMode(this.viewMode === "mark-unknown" ? "read" : "mark-unknown"),
     });
     this.addCommand({
       id: "clear-marking-mode",
       name: "Clear Chinese marking mode",
+      icon: "glasses",
       callback: () => this.setActiveViewMode("read"),
     });
   }
@@ -1639,7 +1668,7 @@ export default class CciPlugin extends Plugin {
         this.injectedMarkdownViews.add(view);
         continue;
       }
-      view.addAction("cci-zhong", "Open in Chinese learning view", () => {
+      view.addAction(PLUGIN_ICON, "Open in Chinese learning view", () => {
         if (view.file) void this.openFileInChineseView(view.file);
       });
       this.injectedMarkdownViews.add(view);

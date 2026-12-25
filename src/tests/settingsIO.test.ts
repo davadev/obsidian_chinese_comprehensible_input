@@ -180,11 +180,13 @@ describe("settings import/export", () => {
         },
       },
       saveSettings,
+      applyColors: vi.fn(),
       refreshChineseViews,
       refreshStatsViews,
     } as any;
 
     const result = await importSettings(plugin, "Chinese Learning/import.json");
+    expect(plugin.applyColors).toHaveBeenCalled();
     expect(plugin.settings.defaultDisplayMode).toBe("three-line");
     expect(plugin.settings.customColors.known).toBe("#abcdef");
     expect(plugin.settings.ai.ollama.chatModel).toBe("qwen2.5:14b");

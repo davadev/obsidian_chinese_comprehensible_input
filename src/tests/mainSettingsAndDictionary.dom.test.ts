@@ -111,6 +111,8 @@ describe("saving settings", () => {
       updateDataBlob: vi.fn(async (m: (b: any) => void) => m(blob)),
       applyScriptSideEffects: vi.fn(),
       settingsMirror: { scheduleWrite: vi.fn() },
+      app: { workspace: workspace() },
+      popoutDocs: new Set(),
       ...over,
     });
     return { o, blob };
@@ -290,8 +292,9 @@ describe("telling the user about a script change", () => {
     self().offerReindexAfterScriptChange({ offerReindex: false });
     expect(Notice.instances).toHaveLength(0);
     self().offerReindexAfterScriptChange({ offerReindex: false, reason: "Just so you know." });
-    expect(lastNotice().messageEl.textContent).toBe("Just so you know.");
-    expect(lastNotice().messageEl.querySelector("button")).toBeNull();
+    // Nothing to press: a plain notice, which Obsidian 1.16 draws natively on a phone.
+    expect(lastNotice().message).toBe("Just so you know.");
+    expect(lastNotice().messageEl.childElementCount).toBe(0);
   });
 });
 

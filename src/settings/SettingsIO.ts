@@ -2,7 +2,6 @@ import { normalizePath } from "obsidian";
 import type CciPlugin from "../main";
 import { CciSettings } from "./types";
 import { DEFAULT_SETTINGS } from "./defaults";
-import { applyCustomColors } from "../ui/colorTheme";
 
 export const SETTINGS_EXPORT_DEFAULT_PATH = "Chinese Learning/cci-settings-export.json";
 
@@ -190,7 +189,7 @@ export async function importSettings(
   const next = JSON.parse(JSON.stringify(plugin.settings)) as JsonRecord;
   deepMerge(next, safe);
   plugin.settings = { ...DEFAULT_SETTINGS, ...(next as Partial<CciSettings>) };
-  applyCustomColors(plugin.settings);
+  plugin.applyColors();
   await plugin.saveSettings();
   // An imported file can carry a different `scriptVariant`. saveSettings()
   // routes through applyScriptSideEffects(), which rebuilds the trie — a
